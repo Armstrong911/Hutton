@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Hutton</title>
+  <link href="https://fonts.googleapis.com/css2?family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%; width: 100%;
+      background: #fff;
+      color: #1d1d1f;
+      font-family: 'PT Serif', Georgia, serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 24px 48px;
+    }
+    .logo-wrap {
+      margin-bottom: 56px;
+      opacity: 0;
+      animation: fadeDown 0.9s ease 0.2s forwards;
+    }
+    .logo-wrap img {
+      height: 30px;
+      filter: brightness(0);
+      display: block;
+    }
+    .logo-text {
+      display: none;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #1d1d1f;
+    }
+    .prompt {
+      font-size: clamp(1.15rem, 4vw, 1.5rem);
+      font-weight: 400;
+      color: #1d1d1f;
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.7s forwards;
+      text-align: center;
+    }
+    .input-wrap {
+      width: 100%;
+      max-width: 480px;
+      position: relative;
+      margin-bottom: 40px;
+    }
+    .input-canvas {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+    }
+    .input-box {
+      width: 100%;
+      height: 52px;
+      border: 1px solid rgba(0,0,0,0.15);
+      border-radius: 2px;
+      display: flex;
+      align-items: center;
+      padding: 0 14px 0 16px;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+    .input-box input {
+      flex: 1;
+      border: none;
+      outline: none;
+      font-family: 'PT Serif', Georgia, serif;
+      font-size: .95rem;
+      color: #1d1d1f;
+      background: transparent;
+      caret-color: #1d1d1f;
+    }
+    .input-box input::placeholder { color: rgba(0,0,0,0.28); }
+    .input-box button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #1d1d1f;
+      font-size: 1.1rem;
+      padding: 4px;
+      line-height: 1;
+      opacity: 0.5;
+      transition: opacity 0.2s;
+      flex-shrink: 0;
+    }
+    .input-box button:hover { opacity: 1; }
+    .suggestions {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 2.8s forwards;
+    }
+    .suggestions span {
+      font-size: .8rem;
+      color: #6e6e73;
+      cursor: pointer;
+      border-bottom: 1px solid #d1d1d6;
+      padding-bottom: 1px;
+      transition: color 0.15s, border-color 0.15s;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .suggestions span:hover { color: #1d1d1f; border-color: #6e6e73; }
+    .result {
+      width: 100%;
+      max-width: 480px;
+      margin-top: 8px;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      animation: fadeUp 0.4s ease forwards;
+    }
+    .result.show { display: flex; }
+    .result-msg {
+      font-size: .9rem;
+      color: #3a3a3c;
+      line-height: 1.5;
+    }
+    .result-link {
+      font-size: .9rem;
+      color: #1d1d1f;
+      text-decoration: none;
+      border-bottom: 1px solid #1d1d1f;
+      padding-bottom: 1px;
+      display: inline-block;
+      margin-top: 4px;
+      transition: opacity 0.2s;
+    }
+    .result-link:hover { opacity: 0.6; }
+    .thinking {
+      font-size: .85rem;
+      color: #8e8e93;
+      font-style: italic;
+    }
+    .footer {
+      position: fixed;
+      bottom: 24px;
+      left: 0; right: 0;
+      text-align: center;
+      font-size: .7rem;
+      color: #c7c7cc;
+      letter-spacing: .04em;
+    }
+    .footer a { color: #8e8e93; text-decoration: none; }
+    .footer a:hover { color: #3a3a3c; }
+    @keyframes fadeDown { from{opacity:0;transform:translateY(-10px)} to{opacity:1;transform:translateY(0)} }
+    @keyframes fadeUp   { from{opacity:0;transform:translateY(8px)}  to{opacity:1;transform:translateY(0)} }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <div class="logo-wrap">
+    <img src="https://huttonpropertymanagement.com/wp-content/uploads/Hutton-Word-Smaller.png"
+         alt="Hutton"
+         onerror="this.style.display='none'; document.getElementById('logotext').style.display='block';" />
+    <span id="logotext" class="logo-text">Hutton</span>
+  </div>
+
+  <div class="prompt">How can we help you today?</div>
+
+  <div class="input-wrap">
+    <canvas class="input-canvas" id="pcanvas"></canvas>
+    <div class="input-box" id="inputbox">
+      <input type="text" id="query" placeholder="Type what you're looking for…"
+             autocomplete="off" autocorrect="off" spellcheck="false" />
+      <button onclick="sendQuery()" aria-label="Search">→</button>
+    </div>
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-msg" id="result-msg"></div>
+    <a class="result-link" id="result-link" href="#" target="_blank" style="display:none;"></a>
+  </div>
+
+  <div class="suggestions">
+    <span onclick="go('Maintenance request')">Maintenance request</span>
+    <span onclick="go('My strata documents')">My documents</span>
+    <span onclick="go('Pay strata fees')">Pay strata fees</span>
+    <span onclick="go('Bylaw complaint')">Bylaw complaint</span>
+    <span onclick="go('Contact Hutton')">Contact us</span>
+    <span onclick="go('I am a realtor and need Form B')">Realtor forms</span>
+    <span onclick="go('New owner registration')">New owner</span>
+    <span onclick="go('Strata FAQ')">FAQ</span>
+  </div>
+
+</div>
+
+<div class="footer">
+  Hutton &nbsp;·&nbsp; Victoria, B.C. &nbsp;·&nbsp;
+  <a href="https://huttonpropertymanagement.com/contact/">Contact</a>
+  &nbsp;·&nbsp;
+  <a href="/portal">Staff</a>
+</div>
+
+<script>
+const canvas  = document.getElementById('pcanvas');
+const ctx     = canvas.getContext('2d');
+const inputBox = document.getElementById('inputbox');
+const queryEl  = document.getElementById('query');
+const resultEl = document.getElementById('result');
+const resultMsg = document.getElementById('result-msg');
+const resultLink = document.getElementById('result-link');
+
+const DURATION = 2280;
+const N = 700;
+let particles = [], startTime = null, raf;
+
+function resize() {
+  canvas.width  = canvas.offsetWidth;
+  canvas.height = canvas.offsetHeight;
+}
+
+function easeOut(t) { return 1 - Math.pow(1-t, 3); }
+
+function build() {
+  const w = canvas.width, h = canvas.height;
+  const perim = 2*(w+h);
+  particles = [];
+  for (let i = 0; i < N; i++) {
+    const pos = (i/N)*perim;
+    let tx, ty;
+    if      (pos < w)     { tx=pos;         ty=0; }
+    else if (pos < w+h)   { tx=w;           ty=pos-w; }
+    else if (pos < 2*w+h) { tx=w-(pos-w-h); ty=h; }
+    else                  { tx=0;           ty=h-(pos-2*w-h); }
+    particles.push({
+      x:(Math.random()-.5)*w*4+w/2,
+      y:(Math.random()-.5)*h*8+h/2,
+      tx, ty,
+      s: Math.random()*.75+.15,
+      d: Math.random()*.42
+    });
+  }
+}
+
+function animate(ts) {
+  if (!startTime) startTime = ts;
+  const raw = Math.min((ts-startTime)/DURATION, 1);
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  for (const p of particles) {
+    const lr = Math.max(0, Math.min((raw-p.d)/(1-p.d), 1));
+    const t  = easeOut(lr);
+    ctx.fillStyle = `rgba(0,0,0,${0.05+t*.72})`;
+    ctx.fillRect(p.x+(p.tx-p.x)*t, p.y+(p.ty-p.y)*t, p.s, p.s);
+  }
+  if (raw < 0.88) { raf = requestAnimationFrame(animate); }
+  else { ctx.clearRect(0,0,canvas.width,canvas.height); inputBox.style.opacity='1'; queryEl.focus(); }
+}
+
+window.addEventListener('resize', resize);
+resize(); build();
+setTimeout(() => { raf = requestAnimationFrame(animate); }, 800);
+
+queryEl.addEventListener('keydown', e => { if (e.key==='Enter') sendQuery(); });
+
+function go(text) { queryEl.value = text; sendQuery(); }
+
+async function sendQuery() {
+  const q = queryEl.value.trim();
+  if (!q) return;
+  resultEl.classList.add('show');
+  resultMsg.textContent = '';
+  resultLink.style.display = 'none';
+  const thinking = document.createElement('div');
+  thinking.className = 'thinking';
+  thinking.textContent = 'Looking that up…';
+  resultEl.appendChild(thinking);
+  try {
+    const res  = await fetch('/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({query:q}) });
+    const data = await res.json();
+    thinking.remove();
+    resultMsg.textContent = data.message || 'Here\'s where you need to go.';
+    if (data.url) {
+      resultLink.href = data.url;
+      resultLink.textContent = (data.destination_name || 'Go') + ' →';
+      resultLink.target = data.url.startsWith('http') ? '_blank' : '_self';
+      resultLink.style.display = 'inline-block';
+    }
+  } catch(e) {
+    thinking.remove();
+    resultMsg.textContent = 'Something went wrong. Please try again or contact us directly.';
+  }
+}
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>
